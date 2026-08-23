@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Analyze Email · MailShield{% endblock %}
+{% block content %}
+<div class="section-title">
+  <div>
+    <h2>Email Analyzer</h2>
+    <small class="muted">Paste an email to receive a threat assessment with explanations.</small>
+  </div>
+  <span class="pill"><span class="dot" style="background: var(--accent)"></span> Max {{ max_input_chars }} characters</span>
+</div>
+
+<div class="analyzer-grid">
+  <form method="post" action="{{ url_for('web.analyzer_submit') }}" class="panel" id="analyzer-form">
+    <div class="field-row">
+      <div class="field">
+        <label for="subject">Subject</label>
+        <input class="input" type="text" id="subject" name="subject" maxlength="200"
+               placeholder="e.g. Final notice: claim your prize" value="{{ form.subject }}" />
+      </div>
+      <div class="field">
+        <label for="sender">Sender</label>
+        <input class="input" type="text" id="sender" name="sender" maxlength="200"
+               placeholder="e.g. promos@offers.example" value="{{ form.sender }}" />
+      </div>
+    </div>
+    <div class="field">
+      <label for="body">Message body</label>
+      <textarea class="textarea" id="body" name="body" maxlength="{{ max_input_chars }}"
+                placeholder="Paste the email body here...">{{ form.body }}</textarea>
+      <div class="row" style="margin-top: 8px;">
+        <span class="muted" id="char-count">0 characters</span>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-ghost" id="sample-spam">Load spam sample</button>
+        <button type="button" class="btn btn-ghost" id="sample-ham">Load ham sample</button>
+      </div>
+    </div>
+    {% if error %}
+      <div class="error" style="margin-bottom: 16px;">{{ error }}</div>
+    {% endif %}
+    <button class="btn btn-primary" type="submit">Analyze email →</button>
+  </form>
+
+  <div>
+    {% if result %}
+      {% set cls = 'spam' if result.is_spam else 'ham' %}
+      <div class="result-card {{ cls }}">
+        <div class="result-head">
+          <div>
+            <span class="muted" style="text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.78rem;">Threat assessment</span>
+            <div class="verdict {{ cls }}">{{ result.label }}</div>
+            <div class="muted">{{ '%.2f'|format(result.confidence * 100) }}% confidence · processed in {{ '%.1f'|format(result.processing_ms) }} ms</div>
+          </div>
+          <span class="pill {{ result.risk_level|lower }}"><span class="dot"></span> {{ result.risk_level }} risk</span>
+        </div>
+
+        <h3 style="margin-bottom: 12px;">Probability distribution</h3>
+        <div class="prob-row">
+          <span>Spam</span>
+          <div class="bar"><div class="bar-fill spam" style="width: {{ '%.1f'|format(result.spam_probability * 100) }}%"></div></div>
+          <span>{{ '%.2f'|format(result.spam_probability * 100) }}%</span>
+        </div>
+        <div class="prob-row">
+          <span>Ham</span>
+          <div class="bar"><div class="bar-fill ham" style="width: {{ '%.1f'|format(result.ham_probability * 100) }}%"></div></div>
+          <span>{{ '%.2f'|format(result.ham_probability * 100) }}%</span>
+        </div>
+
+        <h3 style="margin-top: 24px;">ML signals</h3>
+        <p class="muted" style="font-size: 0.85rem;">Tokens with the highest positive weight in the classifier that appear in this message.</p>
+        {% if result.heuristic_signals.suspicious_tokens %}
+          <ul class="signal-list">
+            {% for token in result.heuristic_signals.suspicious_tokens %}
+              <li><code>{{ token.token }}</code> · weight {{ '%.3f'|format(token.weight) }}</li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <div class="empty">No strong ML token matches were found.</div>
+        {% endif %}
+
+        <h3 style="margin-top: 24px;">Heuristic signals</h3>
+        <p class="muted" style="font-size: 0.85rem;">Regex/keyword checks; these are NOT produced by the ML model.</p>
+        <ul class="signal-list">
+          <li>URLs detected: {{ result.heuristic_signals.urls|length }}</li>
+          <li>Phone numbers detected: {{ result.heuristic_signals.phones|length }}</li>
+          <li>Urgency keywords: {{ result.heuristic_signals.urgency_hits }}</li>
+          <li>Promotional keywords: {{ result.heuristic_signals.promo_hits }}</li>
+          <li>Currency / prize mentions: {{ result.heuristic_signals.currency_hits }}</li>
+          <li>Uppercase ratio: {{ '%.2f'|format(result.heuristic_signals.uppercase_ratio * 100) }}%</li>
+          <li>Exclamation density: {{ '%.4f'|format(result.heuristic_signals.exclamation_ratio) }}</li>
+        </ul>
+        <div class="callout" style="margin-top: 16px;">
+          Pipeline: <code>{{ result.pipeline }}</code> · threshold 0.5 · risk score {{ '%.2f'|format(result.risk_score) }}
+        </div>
+      </div>
+    {% else %}
+      <div class="panel" style="display: grid; place-items: center; min-height: 320px;">
+        <div style="text-align: center; max-width: 340px;">
+          <div style="font-size: 2.2rem;">⚡</div>
+          <h3 style="margin-top: 12px;">Awaiting analysis</h3>
+          <p class="muted">Submit a message and MailShield will return a verdict, confidence score, and explainable signals.</p>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/analyzer.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Model Intelligence · MailShield{% endblock %}
+{% block content %}
+<div class="section-title">
+  <div>
+    <h2>Model Intelligence</h2>
+    <small class="muted">Everything MailShield knows about the classifier it runs.</small>
+  </div>
+  <span class="pill"><span class="dot" style="background: var(--accent)"></span> Real evaluation metrics</span>
+</div>
+
+{% if error %}
+  <div class="error">{{ error }}</div>
+{% endif %}
+
+{% if metrics %}
+<div class="grid grid-4">
+  <div class="metric"><span class="label">Accuracy</span><span class="value">{{ '%.2f'|format((metrics.accuracy or 0) * 100) }}%</span></div>
+  <div class="metric"><span class="label">Precision</span><span class="value">{{ '%.2f'|format((metrics.precision or 0) * 100) }}%</span></div>
+  <div class="metric"><span class="label">Recall</span><span class="value">{{ '%.2f'|format((metrics.recall or 0) * 100) }}%</span></div>
+  <div class="metric"><span class="label">F1 score</span><span class="value">{{ '%.2f'|format((metrics.f1 or 0) * 100) }}%</span></div>
+</div>
+
+<div class="panel" style="margin-top: 24px;">
+  <h3>Confusion matrix</h3>
+  <p class="muted">Rows are the true label, columns are the predicted label, on the held-out test set.</p>
+  {% if metrics.confusion_matrix %}
+    {% set cm = metrics.confusion_matrix.matrix %}
+    <div class="matrix">
+      <div></div>
+      <div class="head">Predicted ham</div>
+      <div class="head">Predicted spam</div>
+
+      <div class="head">Actual ham</div>
+      <div class="cell tn">{{ cm[0][0] }}</div>
+      <div class="cell fp">{{ cm[0][1] }}</div>
+
+      <div class="head">Actual spam</div>
+      <div class="cell fn">{{ cm[1][0] }}</div>
+      <div class="cell tp">{{ cm[1][1] }}</div>
+    </div>
+  {% endif %}
+</div>
+
+<div class="grid grid-2" style="margin-top: 24px;">
+  <div class="panel">
+    <h3>Pipeline</h3>
+    <ul class="list-clean">
+      <li><span class="muted">Algorithm</span><span>{{ metrics.model.algorithm }}</span></li>
+      <li><span class="muted">Vectorizer</span><span>{{ metrics.model.vectorizer }}</span></li>
+      <li><span class="muted">Solver</span><span>{{ metrics.model.solver }}</span></li>
+      <li><span class="muted">Regularization</span><span>{{ metrics.model.regularization }}</span></li>
+      <li><span class="muted">Corpus</span><span>{{ metrics.training_corpus.source }}</span></li>
+      <li><span class="muted">Messages</span><span>{{ metrics.training_corpus.total_messages }}</span></li>
+      <li><span class="muted">Train / test split</span><span>{{ metrics.training_corpus.train_messages }} / {{ metrics.training_corpus.test_messages }}</span></li>
+    </ul>
+  </div>
+
+  <div class="panel">
+    <h3>Probability calibration</h3>
+    {% set p = metrics.spam_probability_stats %}
+    <ul class="list-clean">
+      <li><span class="muted">Mean spam probability</span><span>{{ '%.3f'|format(p.mean) }}</span></li>
+      <li><span class="muted">Median</span><span>{{ '%.3f'|format(p.median) }}</span></li>
+      <li><span class="muted">Min / Max</span><span>{{ '%.3f'|format(p.min) }} / {{ '%.3f'|format(p.max) }}</span></li>
+    </ul>
+    <div class="callout" style="margin-top: 16px;">
+      MailShield uses a 0.5 decision threshold for the spam class. Risk bands combine this probability with heuristic pressure.
+    </div>
+  </div>
+</div>
+{% else %}
+  <div class="empty">No metrics available. Train the model with <code>python -m training.train_model</code>.</div>
+{% endif %}
+
+{% if importances %}
+<div class="grid grid-2" style="margin-top: 24px;">
+  <div class="panel">
+    <h3>Top spam indicators</h3>
+    <p class="muted" style="font-size: 0.85rem;">Tokens with the largest positive logistic-regression coefficients.</p>
+    <table class="table">
+      <thead><tr><th>Token</th><th style="text-align: right;">Weight</th></tr></thead>
+      <tbody>
+        {% for token, weight in importances.spam_indicators %}
+          <tr><td><code>{{ token }}</code></td><td style="text-align: right;">{{ '%.3f'|format(weight) }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="panel">
+    <h3>Top ham indicators</h3>
+    <p class="muted" style="font-size: 0.85rem;">Tokens with the most negative coefficients (push toward <em>ham</em>).</p>
+    <table class="table">
+      <thead><tr><th>Token</th><th style="text-align: right;">Weight</th></tr></thead>
+      <tbody>
+        {% for token, weight in importances.ham_indicators %}
+          <tr><td><code>{{ token }}</code></td><td style="text-align: right;">{{ '%.3f'|format(weight) }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}MailShield · Email Intelligence Platform{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <span class="eyebrow"><span class="dot"></span> ML-powered · Explainable · Local-first</span>
+    <h1>Email intelligence that explains itself.</h1>
+    <p>MailShield is a complete email threat analysis platform built on top of a real natural-language processing pipeline. It evaluates messages with a trained classifier, surfaces risk signals, and keeps a transparent record of every prediction.</p>
+    <div class="hero-cta">
+      <a href="{{ url_for('web.analyzer') }}" class="btn btn-primary">Analyze an email →</a>
+      <a href="{{ url_for('web.model_page') }}" class="btn btn-ghost">Inspect the model</a>
+    </div>
+    <div class="row" style="margin-top: 28px;">
+      <span class="pill"><span class="dot" style="background: var(--accent)"></span> TF-IDF + Logistic Regression</span>
+      <span class="pill"><span class="dot" style="background: var(--accent-2)"></span> 1-2 n-gram features</span>
+      <span class="pill"><span class="dot" style="background: var(--accent-3)"></span> Heuristic explainability</span>
+    </div>
+  </div>
+  <div class="panel">
+    <h3>System status</h3>
+    <div class="grid grid-2" style="margin-top: 16px;">
+      <div class="metric">
+        <span class="label">Model</span>
+        <span class="value" style="font-size: 1.2rem;">Logistic Regression</span>
+        <span class="delta">TF-IDF vectorizer (1-2 ngrams)</span>
+      </div>
+      <div class="metric">
+        <span class="label">Test Accuracy</span>
+        <span class="value">{{ '%.2f'|format((metrics.accuracy or 0) * 100) }}%</span>
+        <span class="delta">on {{ metrics.training_corpus.test_messages or '—' }} held-out messages</span>
+      </div>
+      <div class="metric">
+        <span class="label">Total analyzed</span>
+        <span class="value">{{ stats.total }}</span>
+        <span class="delta">local predictions in history</span>
+      </div>
+      <div class="metric">
+        <span class="label">Spam detected</span>
+        <span class="value">{{ stats.spam }}</span>
+        <span class="delta">{{ '%.1f'|format(stats.spam_rate * 100) }}% of all predictions</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="margin-top: 72px;">
+  <div class="section-title">
+    <h2>Capabilities</h2>
+    <small>what MailShield actually does</small>
+  </div>
+  <div class="grid grid-3">
+    <div class="panel panel-tight">
+      <h3>Threat assessment</h3>
+      <p>Every email receives a verdict, confidence score, and risk band drawn from the trained classifier combined with heuristic pressure.</p>
+    </div>
+    <div class="panel panel-tight">
+      <h3>Explainable signals</h3>
+      <p>MailShield surfaces the exact tokens that pushed the model toward its decision, clearly separated from regex-based heuristic findings.</p>
+    </div>
+    <div class="panel panel-tight">
+      <h3>Prediction history</h3>
+      <p>Analyses are stored locally in SQLite with privacy-by-default metadata so you can audit, search, and triage past decisions.</p>
+    </div>
+    <div class="panel panel-tight">
+      <h3>Model intelligence</h3>
+      <p>The classifier page exposes the algorithm, evaluation metrics, and confusion matrix actually produced by the training pipeline.</p>
+    </div>
+    <div class="panel panel-tight">
+      <h3>JSON API</h3>
+      <p>Everything the web UI can do is exposed as clean JSON endpoints under <code>/api</code> with proper status codes and validation.</p>
+    </div>
+    <div class="panel panel-tight">
+      <h3>Local-first</h3>
+      <p>No external services at runtime. MailShield runs on your machine, keeps your data on disk, and only depends on open-source tooling.</p>
+    </div>
+  </div>
+</section>
+
+<section style="margin-top: 72px;">
+  <div class="section-title">
+    <h2>How a prediction is built</h2>
+    <small>the actual pipeline</small>
+  </div>
+  <div class="panel">
+    <ol style="line-height: 2; color: var(--text-1); padding-left: 18px;">
+      <li>Subject, sender, and body are concatenated and passed to the trained TF-IDF vectorizer.</li>
+      <li>The Logistic Regression classifier returns a probability distribution over <em>ham</em> and <em>spam</em>.</li>
+      <li>The strongest positively-weighted tokens present in the message are surfaced as ML signals.</li>
+      <li>Heuristic regex/keyword checks (URLs, urgency, promotional patterns) provide supporting context.</li>
+      <li>Risk score, band, and verdict are derived and recorded to the local history database.</li>
+    </ol>
+  </div>
+</section>
+{% endblock %}

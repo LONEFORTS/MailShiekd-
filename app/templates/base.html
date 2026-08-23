@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}MailShield · Email Intelligence Platform{% endblock %}</title>
+  <meta name="description" content="MailShield is an ML-powered email spam intelligence platform with explainable predictions, analytics, and risk scoring." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%236ee7b7'/><path d='M16 22 L32 36 L48 22 M16 22 V42 H48 V22' stroke='%23061' stroke-width='4' fill='none' stroke-linejoin='round' stroke-linecap='round'/></svg>" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/mailshield.css') }}" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <a href="{{ url_for('web.landing') }}" class="brand">
+          <div class="brand-mark">MS</div>
+          <div class="brand-text">
+            <span>MailShield</span>
+            <small>Email Intelligence Platform</small>
+          </div>
+        </a>
+        <nav class="nav">
+          <a href="{{ url_for('web.landing') }}" class="{% if request.endpoint == 'web.landing' %}active{% endif %}">Overview</a>
+          <a href="{{ url_for('web.analyzer') }}" class="{% if request.endpoint == 'web.analyzer' %}active{% endif %}">Analyzer</a>
+          <a href="{{ url_for('web.dashboard') }}" class="{% if request.endpoint == 'web.dashboard' %}active{% endif %}">Dashboard</a>
+          <a href="{{ url_for('web.history_page') }}" class="{% if request.endpoint == 'web.history_page' %}active{% endif %}">History</a>
+          <a href="{{ url_for('web.model_page') }}" class="{% if request.endpoint == 'web.model_page' %}active{% endif %}">Model</a>
+          <a href="{{ url_for('api.health') }}" target="_blank" rel="noopener">API</a>
+          <a href="{{ url_for('web.analyzer') }}" class="nav-cta">Analyze Email</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <div class="container">
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="container footer-inner">
+        <div>© 2026 MailShield · ML-powered email intelligence</div>
+        <div class="muted">Built with Flask · scikit-learn · SQLite</div>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · MailShield{% endblock %}
+{% block content %}
+<div class="section-title">
+  <div>
+    <h2>Analytics Dashboard</h2>
+    <small class="muted">Aggregated metrics from local prediction history.</small>
+  </div>
+  <span class="pill"><span class="dot" style="background: var(--accent-2)"></span> Live from SQLite</span>
+</div>
+
+<div class="grid grid-4">
+  <div class="metric"><span class="label">Total analyzed</span><span class="value">{{ stats.total }}</span><span class="delta">local predictions</span></div>
+  <div class="metric"><span class="label">Spam detected</span><span class="value">{{ stats.spam }}</span><span class="delta">{{ '%.1f'|format(stats.spam_rate * 100) }}% of total</span></div>
+  <div class="metric"><span class="label">Ham</span><span class="value">{{ stats.ham }}</span><span class="delta">legitimate messages</span></div>
+  <div class="metric"><span class="label">Avg. confidence</span><span class="value">{{ '%.1f'|format(stats.avg_confidence * 100) }}%</span><span class="delta">across all predictions</span></div>
+</div>
+
+<div class="grid grid-2" style="margin-top: 24px;">
+  <div class="panel">
+    <h3>Risk distribution</h3>
+    {% set max_risk = (stats.risk_distribution.values()|list|max) %}
+    {% if stats.total == 0 %}
+      <div class="empty">No analyses yet. Run the analyzer to populate this chart.</div>
+    {% else %}
+      {% for level in ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] %}
+        {% set count = stats.risk_distribution.get(level, 0) %}
+        {% set pct = (count / stats.total * 100) if stats.total else 0 %}
+        <div class="risk-bar">
+          <span class="label">{{ level }}</span>
+          <div class="bar"><div class="bar-fill" style="width: {{ '%.1f'|format(pct) }}%"></div></div>
+          <span class="num">{{ count }}</span>
+        </div>
+      {% endfor %}
+    {% endif %}
+  </div>
+
+  <div class="panel">
+    <h3>Recent predictions</h3>
+    {% if not stats.recent %}
+      <div class="empty">No recent predictions.</div>
+    {% else %}
+      <table class="table">
+        <thead><tr><th>Time</th><th>Subject</th><th>Verdict</th><th>Conf.</th></tr></thead>
+        <tbody>
+        {% for row in stats.recent %}
+          <tr>
+            <td class="muted">{{ row.created_at[11:19] }}</td>
+            <td>{{ row.subject_preview or '—' }}</td>
+            <td><span class="pill {{ row.label }}"><span class="dot"></span>{{ row.label }}</span></td>
+            <td>{{ '%.1f'|format(row.confidence * 100) }}%</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+  </div>
+</div>
+
+<div class="panel" style="margin-top: 24px;">
+  <h3>Model snapshot</h3>
+  <div class="grid grid-3">
+    <div><div class="muted" style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em;">Algorithm</div><div style="font-weight: 600;">Logistic Regression</div></div>
+    <div><div class="muted" style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em;">Vectorizer</div><div style="font-weight: 600;">TF-IDF (1-2 ngrams)</div></div>
+    <div><div class="muted" style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em;">Avg. latency</div><div style="font-weight: 600;">{{ '%.1f'|format(stats.avg_processing_ms) }} ms</div></div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Prediction History · MailShield{% endblock %}
+{% block content %}
+<div class="section-title">
+  <div>
+    <h2>Prediction History</h2>
+    <small class="muted">Every analysis MailShield performs is stored locally. Only metadata is retained by default.</small>
+  </div>
+  <span class="pill"><span class="dot" style="background: var(--accent-2)"></span> {{ rows|length }} record(s)</span>
+</div>
+
+<div class="panel" style="padding: 0; overflow: hidden;">
+  {% if not rows %}
+    <div class="empty" style="margin: 24px;">No analyses yet. Submit one from the Analyzer page.</div>
+  {% else %}
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Time (UTC)</th>
+          <th>Subject</th>
+          <th>Sender</th>
+          <th>Verdict</th>
+          <th>Confidence</th>
+          <th>Risk</th>
+          <th>Latency</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td class="muted">{{ row.created_at[:19].replace('T', ' ') }}</td>
+            <td>{{ row.subject_preview or '—' }}</td>
+            <td class="muted">{{ row.sender_preview or '—' }}</td>
+            <td><span class="pill {{ row.label }}"><span class="dot"></span>{{ row.label }}</span></td>
+            <td>{{ '%.1f'|format(row.confidence * 100) }}%</td>
+            <td><span class="pill {{ row.risk_level|lower }}"><span class="dot"></span>{{ row.risk_level }}</span></td>
+            <td class="muted">{{ '%.1f'|format(row.processing_ms) }} ms</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+</div>
+{% endblock %}
